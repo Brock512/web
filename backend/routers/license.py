@@ -1,15 +1,16 @@
 """Public license routes (device activation, status) and the credit-gated MP4/MOV export."""
 
 import asyncio
-import os
+import io
 import shutil
 import tempfile
 import uuid
 from datetime import timedelta
 from pathlib import Path
-from typing import Literal
+from typing import Optional
 
-import imageio_ffmpeg
+from PIL import Image, ImageOps
+from pydantic import ValidationError
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from pymongo import ReturnDocument
 
@@ -17,15 +18,14 @@ from lib.accounts import (DEVICE_COOKIE, account_status, device_session, ensure_
                           log_event, require_account)
 from lib.db import db
 from lib.security import hash_key, hash_token, new_device_token, normalize_key, now
-from models.license import AccountStatus, ActivateRequest, ActivateResponse
+from lib.popup_render import Settings, encode_mp4, load_pfp
+from models.license import AccountStatus, ActivateRequest, ActivateResponse, ExportSettings
 
 router = APIRouter()
 
 MAX_FAILED_ATTEMPTS = 10
 ATTEMPT_WINDOW = timedelta(minutes=15)
-CANVAS_W, CANVAS_H = 1400, 1200
-MAX_FRAMES = 200
-MAX_FRAME_BYTES = 4 * 1024 * 1024
+MAX_PFP_BYTES = 8 * 1024 * 1024
 _export_slots = asyncio.Semaphore(2)
 _user_locks: dict[str, asyncio.Lock] = {}
 
@@ -151,35 +151,43 @@ async def activate(body: ActivateRequest, request: Request, response: Response):
     raise _fail(409, "used")
 
 
-async def _run_ffmpeg(args: list[str], timeout: int = 180) -> tuple[int, str]:
-    proc = await asyncio.create_subprocess_exec(*args, stdout=asyncio.subprocess.DEVNULL,
-                                                stderr=asyncio.subprocess.PIPE)
-    try:
-        _, err = await asyncio.wait_for(proc.communicate(), timeout=timeout)
-    except asyncio.TimeoutError:
-        proc.kill()
-        return 1, "timeout"
-    return proc.returncode, (err or b"").decode(errors="ignore")[-2000:]
+def _clean_pfp(data: bytes) -> bytes:
+    """Re-encode the upload as a <=512px PNG (rejects anything that is not a real image)."""
+    with Image.open(io.BytesIO(data)) as im:
+        im = ImageOps.exif_transpose(im).convert("RGBA")
+        im.thumbnail((512, 512))
+        buf = io.BytesIO()
+        im.save(buf, "PNG")
+        return buf.getvalue()
 
 
 @router.post("/exports")
 async def create_export(
-    frames: list[UploadFile] = File(...),
-    fps: int = Form(30),
-    offset_x: int = Form(0),
-    offset_y: int = Form(0),
-    background: Literal["green", "black", "transparent"] = Form("green"),
+    settings: str = Form(...),
+    pfp: Optional[UploadFile] = File(None),
     account: dict = Depends(require_account),
 ):
-    """Encode the uploaded animation frames and spend exactly one credit, only once the file exists."""
+    """Render the pop-up on the server and spend exactly one credit, only once the MP4 exists."""
     uid = account["user_id"]
     unlimited = await has_unlimited(account)
     if not unlimited and account.get("credits", 0) < 1:
         raise HTTPException(status_code=402, detail="No pop-up credits left. Activate another license key.")
-    if not (1 <= len(frames) <= MAX_FRAMES) or fps not in (24, 25, 30, 60):
-        raise HTTPException(status_code=422, detail="Invalid frame data.")
-    if not (-CANVAS_W <= offset_x <= CANVAS_W and -CANVAS_H <= offset_y <= CANVAS_H):
-        raise HTTPException(status_code=422, detail="Invalid frame offset.")
+    try:
+        cfg = ExportSettings.model_validate_json(settings)
+    except ValidationError:
+        raise HTTPException(status_code=422, detail="Invalid pop-up settings.")
+    if not cfg.username.strip().lstrip("@"):
+        raise HTTPException(status_code=422, detail="Enter a username.")
+    pfp_png = None
+    if pfp is not None:
+        data = await pfp.read(MAX_PFP_BYTES + 1)
+        if len(data) > MAX_PFP_BYTES:
+            raise HTTPException(status_code=413, detail="That picture is too large (max 8 MB).")
+        if data:
+            try:
+                pfp_png = await asyncio.to_thread(_clean_pfp, data)
+            except Exception:
+                raise HTTPException(status_code=422, detail="That picture couldn't be read.")
 
     lock = _user_locks.setdefault(uid, asyncio.Lock())
     if lock.locked():
@@ -187,35 +195,12 @@ async def create_export(
     async with lock, _export_slots:
         workdir = Path(tempfile.mkdtemp(prefix="popup_"))
         try:
-            for i, f in enumerate(frames):
-                data = await f.read(MAX_FRAME_BYTES + 1)
-                if len(data) > MAX_FRAME_BYTES or not data.startswith(b"\x89PNG\r\n\x1a\n"):
-                    raise HTTPException(status_code=422, detail="Frames must be PNG images.")
-                (workdir / f"f{i:04d}.png").write_bytes(data)
-
-            transparent = background == "transparent"
-            ext = "mov" if transparent else "mp4"
-            out = workdir / f"out.{ext}"
-            ff = imageio_ffmpeg.get_ffmpeg_exe()
-            bg = "black@0.0" if transparent else ("0x00FF00" if background == "green" else "0x000000")
-            base = [ff, "-y", "-loglevel", "error",
-                    "-f", "lavfi", "-i", f"color=c={bg}:s={CANVAS_W}x{CANVAS_H}:r={fps},format=rgba",
-                    "-framerate", str(fps), "-i", str(workdir / "f%04d.png"),
-                    "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
-            overlay = f"[0:v][1:v]overlay={offset_x}:{offset_y}:shortest=1:format=auto"
-            if transparent:
-                args = base + ["-filter_complex", f"{overlay},format=yuva444p10le[v]", "-map", "[v]", "-map", "2:a",
-                               "-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le",
-                               "-c:a", "aac", "-b:a", "128k", "-shortest", str(out)]
-            else:
-                args = base + ["-filter_complex",
-                               f"{overlay},scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v]",
-                               "-map", "[v]", "-map", "2:a", "-c:v", "libx264", "-preset", "slow", "-crf", "12",
-                               "-profile:v", "high", "-r", str(fps),
-                               "-x264-params", "colorprim=bt709:transfer=bt709:colormatrix=bt709",
-                               "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(out)]
-            code, err = await _run_ffmpeg(args)
-            if code != 0 or not out.exists() or out.stat().st_size == 0:
+            out = workdir / "out.mp4"
+            try:
+                await asyncio.to_thread(encode_mp4, Settings(**cfg.model_dump()), load_pfp(pfp_png), out)
+            except Exception:
+                out.unlink(missing_ok=True)
+            if not out.exists() or out.stat().st_size == 0:
                 await log_event("export_failed", uid, None, "Encoding failed (no credit used)")
                 raise HTTPException(status_code=500, detail="Video encoding failed. No credit was used.")
 
@@ -231,14 +216,13 @@ async def create_export(
                 if not updated:
                     raise HTTPException(status_code=402, detail="No pop-up credits left. Activate another license key.")
                 remaining = str(updated["credits"])
-            await log_event("export", uid, None, f"{ext.upper()} exported ({len(frames)} frames, {background})")
+            await log_event("export", uid, None, "MP4 exported")
             content = out.read_bytes()
         finally:
             shutil.rmtree(workdir, ignore_errors=True)
 
-    media = "video/quicktime" if ext == "mov" else "video/mp4"
-    return Response(content=content, media_type=media, headers={
-        "Content-Disposition": f'attachment; filename="tiktok-follow-popup.{ext}"',
+    return Response(content=content, media_type="video/mp4", headers={
+        "Content-Disposition": 'attachment; filename="tiktok-follow-popup.mp4"',
         "X-Credits-Remaining": remaining,
         "Access-Control-Expose-Headers": "X-Credits-Remaining",
     })

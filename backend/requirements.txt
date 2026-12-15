@@ -32,3 +32,4 @@ jq>=1.6.0
 typer>=0.9.0
 emergentintegrations==0.2.2
 imageio-ffmpeg==0.8.2
+skia-python==144.1

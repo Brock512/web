@@ -3,7 +3,7 @@ import { ImagePlus, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SliderField from "@/components/editor/SliderField";
-import type { Anchor, PopupSettings } from "@/lib/popup/renderer";
+import type { Anchor, PopupSettings } from "@/lib/popup/settings";
 
 interface Props {
   settings: PopupSettings;
@@ -12,7 +12,6 @@ interface Props {
   onPfpFile: (file: File) => void;
   onPfpClear: () => void;
   pfpPreview: string | null;
-  autoFit: boolean;
 }
 
 const fieldLabel = "font-sans text-xs font-semibold uppercase tracking-wider text-zinc-400";
@@ -42,7 +41,7 @@ function Segmented<T extends string>({ id, value, options, onChange }: {
   );
 }
 
-export default function ControlsPanel({ settings: s, update, onReset, onPfpFile, onPfpClear, pfpPreview, autoFit }: Props) {
+export default function ControlsPanel({ settings: s, update, onReset, onPfpFile, onPfpClear, pfpPreview }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   return (
     <div className="space-y-5" data-testid="editor-controls-panel">
@@ -54,24 +53,18 @@ export default function ControlsPanel({ settings: s, update, onReset, onPfpFile,
             id="username"
             data-testid="editor-username-input"
             value={s.username}
-            maxLength={40}
+            maxLength={60}
             onChange={(e) => update({ username: e.target.value.replace(/^@+/, "") })}
             placeholder="username"
             className={`${textInput} pl-7`}
           />
         </div>
-        {autoFit && (
-          <p data-testid="editor-autofit-notice" className="text-xs text-[#FBBF24]">
-            This username is wider than the 1400px frame at this scale, so the pop-up was scaled to fit without cropping.
-          </p>
-        )}
       </div>
 
       <Tabs defaultValue="pfp" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="pfp" data-testid="editor-tab-pfp">Picture</TabsTrigger>
           <TabsTrigger value="layout" data-testid="editor-tab-layout">Size & position</TabsTrigger>
-          <TabsTrigger value="button" data-testid="editor-tab-button">Button</TabsTrigger>
         </TabsList>
 
         <TabsContent value="pfp" className="space-y-5 pt-4">
@@ -123,25 +116,6 @@ export default function ControlsPanel({ settings: s, update, onReset, onPfpFile,
           </div>
         </TabsContent>
 
-        <TabsContent value="button" className="space-y-5 pt-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <label htmlFor="follow-text" className={fieldLabel}>Follow text</label>
-              <input id="follow-text" data-testid="editor-follow-text-input" maxLength={20} value={s.followText}
-                onChange={(e) => update({ followText: e.target.value })} className={textInput} />
-            </div>
-            <div className="space-y-2">
-              <label htmlFor="following-text" className={fieldLabel}>Following text</label>
-              <input id="following-text" data-testid="editor-following-text-input" maxLength={20} value={s.followingText}
-                onChange={(e) => update({ followingText: e.target.value })} className={textInput} />
-            </div>
-          </div>
-          <label className="flex cursor-pointer items-center gap-3 text-sm text-zinc-300">
-            <input type="checkbox" data-testid="editor-show-plus-toggle" checked={s.showPlus}
-              onChange={(e) => update({ showPlus: e.target.checked })} className="size-4 accent-[#FF004F]" />
-            Show “+” on the Follow button
-          </label>
-        </TabsContent>
       </Tabs>
 
       <Button type="button" variant="outline" className="w-full" data-testid="editor-reset-defaults-btn" onClick={onReset}>

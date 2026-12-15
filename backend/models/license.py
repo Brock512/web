@@ -145,3 +145,20 @@ class AdminStats(BaseModel):
 
 
 AccountStatus.model_rebuild()
+
+
+class ExportSettings(BaseModel):
+    """Editable pop-up settings sent with an MP4 export (always green screen, Follow -> Following)."""
+    username: str = Field(min_length=1, max_length=60)
+    pfpSize: float = Field(73, ge=30, le=110)
+    pfpZoom: float = Field(1, ge=1, le=4)
+    pfpPanX: float = Field(0, ge=-100, le=100)
+    pfpPanY: float = Field(0, ge=-100, le=100)
+    pfpOffsetX: float = Field(0, ge=-40, le=40)
+    pfpOffsetY: float = Field(0, ge=-30, le=30)
+    widthAdjust: float = Field(0, ge=-25, le=400)
+    height: float = Field(118, ge=86, le=170)
+    scale: float = Field(1, ge=0.4, le=2)
+    posX: float = Field(0, ge=-700, le=700)
+    posY: float = Field(0, ge=-1000, le=160)
+    anchor: Literal["left", "center"] = "left"

@@ -35,7 +35,7 @@ export default function LicenseGate({ children }: { children: React.ReactNode })
           </p>
           <div className="hidden max-w-md items-center gap-3 rounded-xl border border-[#272732] bg-[#121217]/70 p-4 text-sm text-zinc-400 lg:flex">
             <Lock className="size-4 shrink-0 text-[#00F2EA]" />
-            Each key works once. Editing and previews are unlimited, and every MP4 download uses one pop-up credit.
+            Each key works once. Every MP4 download uses one pop-up credit, and your pop-up is shown once it has been created.
           </div>
         </div>
         <div className="rise-in rounded-2xl border border-[#272732] bg-[#121218]/95 p-6 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] backdrop-blur sm:p-8" style={{ animationDelay: "80ms" }}>
