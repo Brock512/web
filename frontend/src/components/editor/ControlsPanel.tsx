@@ -3,7 +3,7 @@ import { ImagePlus, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SliderField from "@/components/editor/SliderField";
-import type { Anchor, ButtonMode, PopupSettings } from "@/lib/popup/renderer";
+import type { Anchor, PopupSettings } from "@/lib/popup/renderer";
 
 interface Props {
   settings: PopupSettings;
@@ -141,11 +141,6 @@ export default function ControlsPanel({ settings: s, update, onReset, onPfpFile,
               onChange={(e) => update({ showPlus: e.target.checked })} className="size-4 accent-[#FF004F]" />
             Show “+” on the Follow button
           </label>
-          <div className="space-y-2">
-            <span className={fieldLabel}>Follow / Following appearance</span>
-            <Segmented<ButtonMode> id="editor-button-mode" value={s.buttonMode} onChange={(v) => update({ buttonMode: v })}
-              options={[["animate", "Animate"], ["follow", "Follow only"], ["following", "Following only"]]} />
-          </div>
         </TabsContent>
       </Tabs>
 

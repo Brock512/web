@@ -8,7 +8,6 @@ export const FPS = 30;
 export const FRAME_COUNT = 151;
 export const DURATION = FRAME_COUNT / FPS;
 
-export type ButtonMode = "animate" | "follow" | "following";
 export type Anchor = "left" | "center";
 export type Background = "green" | "black" | "transparent";
 
@@ -17,7 +16,6 @@ export interface PopupSettings {
   followText: string;
   followingText: string;
   showPlus: boolean;
-  buttonMode: ButtonMode;
   pfpSize: number; // circle diameter
   pfpOffsetX: number;
   pfpOffsetY: number;
@@ -38,7 +36,6 @@ export const DEFAULT_SETTINGS: PopupSettings = {
   followText: "Follow",
   followingText: "Following",
   showPlus: true,
-  buttonMode: "animate",
   pfpSize: 73,
   pfpOffsetX: 0,
   pfpOffsetY: 0,
@@ -71,9 +68,8 @@ const REF = {
   btnRadius: 5,
   rightPad: 29,
   logoH: 133, // black glyph height
-  logoFinalX: -29.5, // logo centre relative to pill left
-  logoOffset: 7, // cyan (-,-) / red (+,+) logo copies, x
-  logoOffsetY: 8,
+  logoFinalX: -27,
+  logoDy: 1.5, // glyph centre sits 1.5px below the pill centre // logo centre relative to pill left
   usernamePx: 31,
   usernameWeight: 700,
   usernameRefWidth: 163, // "@arreezona" in the reference
@@ -122,7 +118,10 @@ const LOGO_P_OUT: KF = [[119, 0], [120, 0.006], [121, 0.012], [122, 0.018], [123
 // Content (pfp, separator, button) slides out from behind the logo.
 const CONTENT_IN: KF = [[34, -253], [35, -246], [36, -236], [37, -223], [38, -202], [39, -149], [40, -101], [41, -69], [42, -47], [43, -32], [44, -22], [45, -15], [46, -10], [47, -7], [48, -5], [49, -3], [50, -2], [52, -1], [54, 0]];
 const CONTENT_OUT: KF = [[118, 0], [119, -1], [120, -3], [121, -5], [122, -8], [123, -12], [124, -18], [125, -25], [126, -36], [127, -51], [128, -74], [129, -114], [130, -167], [131, -202], [132, -223], [133, -236], [134, -246], [135, -253], [136, -260]];
-const PFP_S: KF = [[39, 0], [41, 0.3], [43, 0.85], [45, 1], [121, 1], [123, 0.7], [125, 0]];
+// PFP pops in from the right (near the separator) while growing; the exit is the exact mirror (f -> 169 - f).
+const PFP_S: KF = [[39, 0], [40, 0.15], [41, 0.24], [42, 0.4], [43, 0.65], [44, 0.78], [45, 0.89], [46, 0.93], [47, 0.96], [48, 0.99], [49, 1]];
+const PFP_DX: KF = [[39, 95], [40, 89], [41, 77], [42, 56], [43, 31], [44, 20], [45, 11], [46, 7], [47, 3], [48, 1], [49, 0]];
+const PFP_MIRROR = 169;
 // Username slides left out of the separator (offset in px, ref text width 163).
 const TEXT_IN: KF = [[44, 200], [45, 188], [46, 177], [47, 167], [48, 150], [49, 113], [50, 80], [51, 57], [52, 41], [53, 30], [54, 21], [55, 13], [56, 9], [57, 6], [58, 3], [59, 2], [60, 1], [61, 0]];
 const TEXT_OUT: KF = [[108, 0], [109, 1], [110, 2], [111, 3], [112, 5], [113, 8], [114, 13], [115, 22], [116, 32], [117, 46], [118, 65], [119, 162], [120, 240]];
@@ -135,11 +134,14 @@ const ORBIT_MAG: KF = [[46, 1], [50, 1.15], [56, 1.2], [92, 1.2], [100, 1.1], [1
 const RED_BASE = { x: 0, y: -10 };
 const CYAN_BASE = { x: 8, y: 8 };
 
-// simple-icons TikTok glyph (24x24 viewBox).
+// TikTok note glyph (16x16 viewBox). Chosen by fitting candidate glyphs against the reference's
+// black logo layer (qc/glyph fit: 643 mismatched px vs ~1480 for other icon sets); scale, aspect,
+// centre and the red/cyan copy offsets were fitted on the steady-state reference frames.
 const TIKTOK_PATH =
-  "M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z";
-// Glyph bounds inside the viewBox (measured once from the path data).
-const LOGO_BOX = { x0: 1.03, x1: 22.43, y0: 0, y1: 24 };
+  "M9 0h1.98c.144.715.54 1.617 1.235 2.512C12.895 3.389 13.797 4 15 4v2c-1.753 0-3.07-.814-4-1.829V11a5 5 0 1 1-5-5v2a3 3 0 1 0 3 3z";
+const LOGO_BOX = { x0: 1, x1: 15, y0: 0, y1: 16 };
+const LOGO_FIT = { height: 135, aspect: 0.99 };
+const LOGO_COPIES: Array<[string, number, number]> = [["#00F6ED", -8, -7], ["#FC004D", 6, 8], ["#000000", 0, 0]];
 
 let logoPath: Path2D | null = null;
 function getLogoPath(): Path2D {
@@ -285,16 +287,13 @@ function mixHex(a: string, b: string, t: number): string {
 function drawLogo(ctx: CanvasRenderingContext2D, cx: number, cy: number, scale: number, scaleX: number) {
   if (scale <= 0.001) return;
   const path = getLogoPath();
-  const k = (REF.logoH / (LOGO_BOX.y1 - LOGO_BOX.y0)) * scale;
+  const k = (LOGO_FIT.height / (LOGO_BOX.y1 - LOGO_BOX.y0)) * scale;
   const gx = (LOGO_BOX.x0 + LOGO_BOX.x1) / 2;
   const gy = (LOGO_BOX.y0 + LOGO_BOX.y1) / 2;
-  const o = REF.logoOffset * scale;
-  const oy = REF.logoOffsetY * scale;
-  const layers: Array<[string, number, number]> = [[COLORS.cyan, -o, -oy], [COLORS.red, o, oy], [COLORS.black, 0, 0]];
-  for (const [color, off, offY] of layers) {
+  for (const [color, dx, dy] of LOGO_COPIES) {
     ctx.save();
-    ctx.translate(cx + off * scaleX, cy + offY);
-    ctx.scale(k * scaleX, k);
+    ctx.translate(cx + dx * scale * scaleX, cy + (REF.logoDy + dy) * scale);
+    ctx.scale(k * LOGO_FIT.aspect * scaleX, k);
     ctx.translate(-gx, -gy);
     ctx.fillStyle = color;
     ctx.fill(path);
@@ -336,14 +335,8 @@ function drawPfp(ctx: CanvasRenderingContext2D, img: CanvasImageSource | null, i
 }
 
 function drawButton(ctx: CanvasRenderingContext2D, x: number, cy: number, w: number, s: PopupSettings, F: number) {
-  let sc = 1;
-  let mix = 0;
-  if (s.buttonMode === "animate") {
-    sc = kf(BTN_S, F);
-    mix = kf(BTN_MIX, F);
-  } else if (s.buttonMode === "following") {
-    mix = 1;
-  }
+  const sc = kf(BTN_S, F);
+  const mix = kf(BTN_MIX, F);
   const bw = w * sc;
   const bh = REF.btnH * sc;
   const bx = x + (w - bw) / 2;
@@ -439,8 +432,10 @@ function drawPopupSample(ctx: CanvasRenderingContext2D, F: number, s: PopupSetti
     ctx.rect(logoX, -400, W + 2000, 800);
     ctx.clip();
 
-    const pfpScale = kf(PFP_S, F);
-    drawPfp(ctx, pfp.img, pfp.w, pfp.h, REF.pfpCx + s.pfpOffsetX + co, s.pfpOffsetY, s.pfpSize * pfpScale, s);
+    const pf = F < 100 ? F : PFP_MIRROR - F;
+    const pfpScale = kf(PFP_S, pf);
+    const pfpDx = kf(PFP_DX, pf);
+    drawPfp(ctx, pfp.img, pfp.w, pfp.h, REF.pfpCx + s.pfpOffsetX + pfpDx, s.pfpOffsetY, s.pfpSize * pfpScale, s);
 
     const sepX = L.sepX + co;
     // Username slides out of the separator.

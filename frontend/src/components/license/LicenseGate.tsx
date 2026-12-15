@@ -17,6 +17,7 @@ export default function LicenseGate({ children }: { children: React.ReactNode })
   if (account.data?.active && !account.isError) return <>{children}</>;
 
   const revoked = account.data?.access_revoked;
+  const exhausted = account.data?.exhausted && !revoked;
   return (
     <div className="relative min-h-dvh overflow-hidden bg-[#09090D] text-white" data-testid="license-gate">
       <div className="pointer-events-none absolute -left-40 top-10 size-[520px] rounded-full bg-[#00F2EA]/10 blur-[120px]" />
@@ -43,6 +44,11 @@ export default function LicenseGate({ children }: { children: React.ReactNode })
           {revoked && (
             <div data-testid="license-access-revoked" className="mb-4 rounded-lg border border-[#FF445A]/40 bg-[#FF445A]/10 px-4 py-3 text-sm text-[#FF8090]">
               License access for this device has been revoked by an administrator.
+            </div>
+          )}
+          {exhausted && (
+            <div data-testid="license-credits-exhausted" className="mb-4 rounded-lg border border-[#00F2EA]/40 bg-[#00F2EA]/10 px-4 py-3 text-sm text-[#7FF7F2]">
+              You’ve used all the pop-ups on your license. Activate a new license key to keep creating.
             </div>
           )}
           {account.isError && (

@@ -113,7 +113,11 @@ export default function PreviewStage({ settings, layout, pfp, fontsReady, onBack
       const { blob, remaining, ext } = await exportVideo(settings, layout, pfp, (p, stage) => setExporting({ p, stage }));
       downloadBlob(blob, `tiktok-follow-popup.${ext}`);
       toast.success(`${ext.toUpperCase()} downloaded`, {
-        description: remaining === "unlimited" ? "Unlimited license — no credit used." : `${remaining} pop-up credit${remaining === "1" ? "" : "s"} left.`,
+        description: remaining === "unlimited"
+          ? "Unlimited license — no credit used."
+          : remaining === "0"
+            ? "That was your last pop-up. Activate a new license key to create more."
+            : `${remaining} pop-up credit${remaining === "1" ? "" : "s"} left.`,
       });
     } catch (err) {
       toast.error("Export failed", { description: errorMessage(err, "The video could not be created. No credit was used.") });

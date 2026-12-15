@@ -26,6 +26,7 @@ export interface AccountStatus {
   credits: number;
   unlimited: boolean;
   access_revoked: boolean;
+  exhausted: boolean;
   exports_used: number;
   licenses: MyLicense[];
 }

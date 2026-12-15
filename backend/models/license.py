@@ -18,6 +18,7 @@ class AccountStatus(BaseModel):
     credits: int = 0
     unlimited: bool = False
     access_revoked: bool = False
+    exhausted: bool = False
     exports_used: int = 0
     licenses: list["MyLicense"] = []
 

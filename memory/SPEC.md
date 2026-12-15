@@ -2,12 +2,13 @@
 
 ## What it does
 - Recreates the TikTok follow pop-up from the user's reference video (`/app/qc/reference.mp4`, 1400x1200, 30fps, 151 frames, green screen #00FF00).
-- Users (no accounts) must activate a license key `XXXX-XXXX-XXXX-XXXX` before the editor unlocks. The key binds to the device via an httpOnly cookie `tp_device` (400 days).
-- Editor: username, PFP upload (cover-fit, zoom, crop pan, size, offset — always circular), pop-up width extra, height, overall scale, X/Y position, anchor (grow right with logo fixed / grow both sides), Follow / Following texts, "+" toggle, button mode (animate / follow only / following only), background (green / black / transparent), reset to reference settings.
+- Users (no accounts) must activate a license key; once a non-unlimited license reaches 0 credits the device is locked back to the activation screen (`/api/license/me` returns active=false, exhausted=true) until a new key is added `XXXX-XXXX-XXXX-XXXX` before the editor unlocks. The key binds to the device via an httpOnly cookie `tp_device` (400 days).
+- Editor: username, PFP upload (cover-fit, zoom, crop pan, size, offset — always circular), pop-up width extra, height, overall scale, X/Y position, anchor (grow right with logo fixed / grow both sides), Follow / Following texts, "+" toggle (button always animates Follow -> Following like the reference), background (green / black / transparent), reset to reference settings.
 - Live canvas preview with play/pause, replay, frame scrubber, mobile "zoom to pop-up".
 - Downloads: PNG still (free, current frame, 1400x1200, alpha when transparent). MP4 (H.264 CRF 12, 1400x1200, 30fps, 151 frames, silent AAC 48k stereo track like the reference) or transparent MOV (ProRes 4444 alpha). Each video download costs 1 credit.
 
 ## Rendering pipeline (single renderer = preview == export)
+- Logo: Bootstrap-icons TikTok glyph (best fit to the reference black layer), height 135, aspect 0.99, cyan copy (-8,-7), red copy (+6,+8). PFP intro pops in from the right (+95px) while growing; exit is the mirror (f -> 169-f).
 - `frontend/src/lib/popup/renderer.ts` — all geometry/timing measured from reference frames (keyframe tables are 1-based reference frame numbers). Motion blur via 5–8 sub-frame samples. Font: Arimo (Helvetica metric clone) served from `/fonts/*.woff2`, calibrated at load so "@arreezona" = 163px and "Following" ink ≈ 125px like the reference.
 - Username auto-sizing: pill width = 445 + measured text width (+ width extra). Left anchor keeps logo/PFP fixed and grows right; if the frame would be exceeded it shifts left, and only if wider than the frame it scales down (shows a notice).
 - `frontend/src/lib/popup/exporter.ts` renders all 151 frames (cropped to the pop-up bounds, transparent PNGs) and POSTs them to `/api/exports`; the server composites over the background and encodes with ffmpeg (`imageio-ffmpeg` binary).

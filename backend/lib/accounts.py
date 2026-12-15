@@ -84,11 +84,15 @@ async def account_status(account: Optional[dict]) -> AccountStatus:
     if not account:
         return AccountStatus(active=False)
     lics = await db.licenses.find({"redeemed_by": account["user_id"]}, {"_id": 0}).sort("redeemed_at", -1).to_list(500)
+    unlimited = await has_unlimited(account)
+    exhausted = not unlimited and account.get("credits", 0) < 1
+    # A device whose credits are used up is locked out of the editor/preview until a new key is activated.
     return AccountStatus(
-        active=not account.get("access_revoked", False),
+        active=not account.get("access_revoked", False) and not exhausted,
+        exhausted=exhausted,
         user_id=account["user_id"],
         credits=account.get("credits", 0),
-        unlimited=await has_unlimited(account),
+        unlimited=unlimited,
         access_revoked=account.get("access_revoked", False),
         exports_used=account.get("exports_used", 0),
         licenses=[MyLicense(license_id=l["id"], key_hint=key_hint(l), license_type=l["license_type"],
