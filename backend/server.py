@@ -63,6 +63,13 @@ async def get_status_checks():
     status_checks = await db.status_checks.find().to_list(1000)
     return [StatusCheck(**status_check) for status_check in status_checks]
 
+from clerk_auth import clerk_router  # noqa: E402
+from routers import admin as admin_routes, license as license_routes  # noqa: E402
+
+api_router.include_router(license_routes.router)
+api_router.include_router(admin_routes.router)
+app.include_router(clerk_router)  # /api/clerk/config and /api/__clerk/*
+
 # Include the router in the main app
 app.include_router(api_router)
 

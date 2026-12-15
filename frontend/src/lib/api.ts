@@ -47,6 +47,39 @@ async function request<T>(method: string, path: string, body?: JsonBody): Promis
   return (await res.json()) as T;
 }
 
+/** Multipart upload that returns the raw Response (binary downloads such as the MP4 export). */
+export async function apiUpload(path: string, form: FormData): Promise<Response> {
+  const headers: Record<string, string> = {};
+  const token = await getAuthToken?.();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`${BASE}${path}`, { method: "POST", headers, body: form });
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => null);
+    throw new ApiError(res.status, errBody);
+  }
+  return res;
+}
+
+/** Human-readable message from an ApiError body ({detail: string | {message} | [...]}) */
+export function errorMessage(err: unknown, fallback = "Something went wrong. Please try again."): string {
+  if (err instanceof ApiError) {
+    const body = err.body as { detail?: unknown } | null;
+    const d = body?.detail;
+    if (typeof d === "string") return d;
+    if (d && typeof d === "object" && "message" in d) return String((d as { message: unknown }).message);
+    if (Array.isArray(d)) return "Please check the values you entered.";
+  }
+  return fallback;
+}
+
+export function errorCode(err: unknown): string | null {
+  if (err instanceof ApiError) {
+    const d = (err.body as { detail?: unknown } | null)?.detail;
+    if (d && typeof d === "object" && "code" in d) return String((d as { code: unknown }).code);
+  }
+  return null;
+}
+
 // The response type is yours to declare: nothing infers across the Python boundary, so a
 // TS interface here mirrors the endpoint's Pydantic model by hand — keep the two in sync.
 export const apiGet = <T>(path: string) => request<T>("GET", path);

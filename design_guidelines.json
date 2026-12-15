@@ -1,0 +1,266 @@
+{
+  "project_name": "TokPop Studio (TikTok Follow Pop-up Generator & License Manager)",
+  "app_type": "saas_app",
+  "theme": "dark_primary_with_studio_precision",
+  "typography": {
+    "font_family_heading": "Space Grotesk Variable, sans-serif",
+    "font_family_body": "DM Sans Variable, sans-serif",
+    "font_family_mono": "JetBrains Mono Variable, monospace",
+    "imports": [
+      "@import \"@fontsource-variable/space-grotesk\";",
+      "@import \"@fontsource-variable/dm-sans\";",
+      "@import \"@fontsource-variable/jetbrains-mono\";"
+    ],
+    "scale_px": {
+      "display": 56,
+      "h1": 40,
+      "h2": 30,
+      "h3": 22,
+      "h4": 18,
+      "body": 15,
+      "caption": 13,
+      "tiny": 11
+    },
+    "typesetting_rules": {
+      "headings": "font-heading font-bold tracking-tight text-white",
+      "labels": "font-sans uppercase text-xs font-semibold tracking-wider text-zinc-400",
+      "mono_data": "font-mono text-xs tracking-normal text-zinc-300",
+      "body_copy": "font-sans text-sm leading-relaxed text-zinc-300 tracking-normal"
+    }
+  },
+  "colors": {
+    "accent": "#FF004F",
+    "on_accent": "#FFFFFF",
+    "secondary_accent": "#00F2EA",
+    "on_secondary_accent": "#09090B",
+    "brand_tokens": {
+      "tiktok_red": "#FF004F",
+      "tiktok_cyan": "#00F2EA",
+      "tiktok_black": "#09090B",
+      "green_screen": "#00FF00",
+      "slate_panel": "#121217",
+      "slate_panel_hover": "#1A1A22",
+      "slate_border": "#272732"
+    },
+    "surfaces": [
+      {
+        "name": "page",
+        "kind": "solid",
+        "bg": "#09090D",
+        "on_bg": "#F4F4F5",
+        "on_bg_muted": "#A1A1AA",
+        "roles": {
+          "link": "#00F2EA",
+          "error": "#FF445A",
+          "success": "#10B981",
+          "warning": "#F59E0B"
+        }
+      },
+      {
+        "name": "panel",
+        "kind": "solid",
+        "bg": "#121217",
+        "on_bg": "#F4F4F5",
+        "on_bg_muted": "#9494A0",
+        "roles": {
+          "border": "#242430",
+          "border_focus": "#00F2EA",
+          "link": "#00F2EA",
+          "error": "#FF445A",
+          "success": "#10B981"
+        }
+      },
+      {
+        "name": "glass_header",
+        "kind": "glass",
+        "contrast_against": "#0D0D12",
+        "guarantee": "backdrop-blur-xl bg-[#09090D]/85 border-b border-[#272732]",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#A1A1AA",
+        "roles": {
+          "link": "#00F2EA"
+        }
+      },
+      {
+        "name": "preview_viewport_greenscreen",
+        "kind": "solid",
+        "bg": "#00FF00",
+        "on_bg": "#000000",
+        "on_bg_muted": "#1F2937"
+      },
+      {
+        "name": "preview_viewport_dark",
+        "kind": "solid",
+        "bg": "#050508",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#71717A"
+      },
+      {
+        "name": "activation_gate_card",
+        "kind": "solid",
+        "bg": "#121218",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#A1A1AA",
+        "roles": {
+          "key_input_bg": "#0A0A0F",
+          "key_input_border": "#2E2E3D",
+          "error": "#FF445A"
+        }
+      },
+      {
+        "name": "credit_badge_pill",
+        "kind": "solid",
+        "bg": "#181822",
+        "on_bg": "#00F2EA",
+        "on_bg_muted": "#71717A"
+      },
+      {
+        "name": "admin_panel",
+        "kind": "solid",
+        "bg": "#0E0E14",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#9494A0",
+        "roles": {
+          "row_hover": "#171722",
+          "badge_active": "#10B981",
+          "badge_revoked": "#EF4444",
+          "badge_expired": "#71717A"
+        }
+      }
+    ]
+  },
+  "entry_surfaces": {
+    "/": "Branded Creator Studio layout — top preview viewport (desktop left sticky), right precision controls dock with tabbed categories & action footer",
+    "/activate": "High-impact activation gate — dark studio aesthetic with glowing key validator card, sample pop-up badge demo, and support links",
+    "/license": "License status & quota management modal/page with active key details, usage bar, and multi-key voucher loader",
+    "/admin": "Tactical admin command center — key generation console, metrics summary widgets, interactive license data table with status filtering and drawer inspector"
+  },
+  "fixed_popup_specs": {
+    "notes": "The pop-up rendering itself is strictly fixed to match the user's TikTok reference video: 1400x1200 video canvas, rounded black pill #09090B with dual #FF004F (right-offset) and #00F2EA (left-offset) neon chromatic shadows, TikTok brand mark on left, circular creator avatar, user handle text, vertical pipe divider, and animated follow button that morphs from red '+ Follow' to white 'Following' with checkmark.",
+    "controls_exposed": [
+      "username_text",
+      "pfp_image_upload",
+      "pfp_size_offset_zoom",
+      "popup_width_height",
+      "overall_scale",
+      "position_x_y",
+      "follow_button_text_custom",
+      "state_toggle_follow_vs_following",
+      "viewport_background (Green screen #00FF00, Dark #050508, Checkerboard transparent)"
+    ]
+  },
+  "layout_architecture": {
+    "desktop": {
+      "type": "two_column_studio_dock",
+      "left_col": "col-span-12 lg:col-span-7 flex flex-col items-center justify-start gap-4 p-6",
+      "right_col": "col-span-12 lg:col-span-5 flex flex-col h-[calc(100vh-4.5rem)] overflow-y-auto bg-[#121217] border-l border-[#272732] p-6"
+    },
+    "mobile": {
+      "type": "stacked_sticky_preview",
+      "top_preview": "sticky top-14 z-30 w-full bg-[#09090D] border-b border-[#272732] p-3 shadow-2xl",
+      "bottom_controls": "w-full p-4 space-y-4"
+    }
+  },
+  "components_blueprint": {
+    "header_nav": {
+      "path": "frontend/src/components/layout/HeaderNav.tsx",
+      "features": ["Studio logo with TikTok neon dual glow", "Current License status chip (e.g., 'Key: ••••-7X9B' or 'Unregistered')", "Credit balance pill ('3/5 Credits' or '∞ Unlimited')", "License management trigger modal", "Admin portal lock button", "Mobile drawer toggle"]
+    },
+    "editor_canvas_preview": {
+      "path": "frontend/src/components/editor/CanvasPreview.tsx",
+      "features": ["Realtime HTML5 Canvas 1400x1200 simulation scaled to fit viewport", "Playback controls (Play, Pause, Replay, Time scrubber 0.0s to 3.5s)", "Background switcher (Green Screen #00FF00, Deep Matte Black, Transparent grid)", "Zoom fit toggle (Fit, 50%, 100%, 150%)", "Quick capture PNG snapshot button", "Render & Download MP4 button (deducts 1 credit with modal confirmation)"]
+    },
+    "editor_controls_panel": {
+      "path": "frontend/src/components/editor/ControlsPanel.tsx",
+      "features": [
+        "Tab 1: Profile & Handle (Username input, Avatar file dropzone, Avatar scale & crop offset)",
+        "Tab 2: Dimensions & Position (Scale slider 50%-150%, Width/Height tweaks, X/Y coordinate nudges, Reset defaults button)",
+        "Tab 3: Button & Animation (Initial button text, Clicked button text, Animation duration, Auto-play follow state transition preview)",
+        "Tab 4: Export Options (Resolution 1400x1200 default, Format: MP4 green-screen, MP4 transparent alpha, PNG frame sequence, Frame rate: 30fps/60fps)"
+      ]
+    },
+    "license_gate_screen": {
+      "path": "frontend/src/components/auth/LicenseGateModal.tsx",
+      "features": ["Formatted auto-hyphenating 16-character license input (XXXX-XXXX-XXXX-XXXX)", "Instant validation feedback with server verification", "Live error handling (expired, revoked, device limit exceeded, max credits reached)", "Demo preview sandbox mode for unactivated users (watermarked PNG preview only)"]
+    },
+    "admin_dashboard": {
+      "path": "frontend/src/pages/AdminDashboard.tsx",
+      "features": [
+        "Password protected barrier with session persistence",
+        "Key Generator Widget: Single / Bulk generation (1 to 100 keys), 11 License Types (1 Pop-up, 2 Pop-ups, ..., 10 Pop-ups, Unlimited Pop-ups), Expiration picker, Max device limit (1-5 devices)",
+        "Key Inventory Table: Search by key code, Filter by status (Active, Exhausted, Expired, Revoked) & Type, Quick copy button, Revoke action with confirm dialog, Extend expiry popover",
+        "User Activations Table: Device fingerprint / User ID, Active key, Credits consumed / remaining, Unlimited status toggle, Grant extra credits dialog, Revoke access action",
+        "Audit Log / History Drawer: View redemption timestamp, IP / User Agent metadata, Export CSV report"
+      ]
+    }
+  },
+  "motion_and_interactions": {
+    "preview_playback": {
+      "intro": "Smooth slide up from bottom + slight bounce (0.0s to 0.4s)",
+      "idle_pulse": "Subtle neon chromatic pulse on red/cyan drop shadow (0.4s to 1.8s)",
+      "click_action": "Button press scale down (0.95), icon turns to checkmark, background transitions from #FF004F to #FFFFFF, text from '+ Follow' to 'Following' (#000000) (1.8s to 2.2s)",
+      "exit": "Smooth slide down or fade out (3.0s to 3.5s)"
+    },
+    "ui_transitions": {
+      "button_press": "active:scale-[0.98] transition-transform duration-100",
+      "tab_switch": "transition-opacity duration-150 ease-out",
+      "dialog_backdrop": "backdrop-blur-md bg-black/70 animate-in fade-in"
+    }
+  },
+  "accessibility": {
+    "wcag_compliance": "WCAG AA minimum for all UI controls and inputs",
+    "keyboard_nav": "Full keyboard navigation on scrubber, sliders (Arrow keys), tabs, dialogs, and key inputs",
+    "data_testids": {
+      "license_input": "license-key-input",
+      "activate_button": "activate-license-submit-btn",
+      "credit_counter": "user-credit-balance-badge",
+      "username_input": "editor-username-input",
+      "pfp_upload_input": "editor-pfp-file-input",
+      "pfp_scale_slider": "editor-pfp-scale-slider",
+      "popup_scale_slider": "editor-popup-scale-slider",
+      "bg_greenscreen_btn": "editor-bg-greenscreen-toggle",
+      "bg_dark_btn": "editor-bg-dark-toggle",
+      "bg_transparent_btn": "editor-bg-transparent-toggle",
+      "play_pause_btn": "preview-play-pause-btn",
+      "scrubber_input": "preview-time-scrubber",
+      "export_mp4_btn": "export-mp4-download-btn",
+      "export_png_btn": "export-png-download-btn",
+      "reset_editor_btn": "editor-reset-defaults-btn",
+      "admin_password_input": "admin-login-password-input",
+      "admin_login_btn": "admin-login-submit-btn",
+      "admin_generate_key_btn": "admin-generate-key-btn",
+      "admin_key_type_select": "admin-key-type-select",
+      "admin_bulk_count_input": "admin-bulk-count-input",
+      "admin_keys_table": "admin-keys-data-table",
+      "admin_users_table": "admin-users-data-table",
+      "admin_revoke_key_btn": "admin-revoke-key-action-btn",
+      "admin_grant_credit_btn": "admin-grant-credit-action-btn"
+    }
+  },
+  "sample_media_assets": [
+    {
+      "category": "default_avatars",
+      "description": "Crisp creator profile photo for initial editor preview",
+      "url": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+      "category": "creator_avatar_male",
+      "description": "Alternative male creator portrait for template presets",
+      "url": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+      "category": "creator_avatar_stylized",
+      "description": "Vibrant creator avatar for sample demos",
+      "url": "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80"
+    }
+  ],
+  "instructions_to_main_agent": [
+    "1. Strict Pop-up Fidelity: The 1400x1200 follow pop-up widget render itself must match the reference video accurately — #FF004F right shadow, #00F2EA left shadow, rounded black capsule, verified TikTok music/note mark on the left, round PFP, '@username' with white text, grey pipe '|', and red rounded pill '+ Follow' button changing to white pill with checkmark 'Following'.",
+    "2. License Activation System: On first load, check localStorage/cookie for active license. If missing, show clear Activation Gate modal or banner where user enters 16-character key (XXXX-XXXX-XXXX-XXXX). Seed at least 5 default test keys in MongoDB (e.g., 'DEMO-FREE-POP1-2026' for 1 credit, 'PRO3-TIK8-CRED-2026' for 3 credits, 'UNLM-TIKT-OK99-2026' for Unlimited).",
+    "3. MP4 & PNG Export: Implement client-side/canvas video generation (using MediaRecorder API + WebM/MP4 encoder or backend rendering helper) that renders the full animation on green-screen (#00FF00) background at high resolution. Deduct 1 credit from license upon successful MP4 download; notify user with Sonner toast.",
+    "4. Admin Dashboard (/admin): Secure with admin password (default 'admin123'). Include comprehensive tabs: (a) Key Generator (all 11 types: 1-10 pop-ups and Unlimited; single or bulk up to 50), (b) Keys Master Table with live search, copy key button, status filter, extend expiry, and revoke button with confirmation Dialog, (c) Users & Devices Table with credit adjustment dialog and activation logs.",
+    "5. Mobile-first Ergonomics: On mobile viewports (<1024px), keep the canvas preview pinned/sticky on top with playback controls, and put the editing sliders in a clean scrollable tabbed drawer below so creators can see edits in real-time without losing preview visibility.",
+    "6. Use pre-installed shadcn/ui components: Tabs, Slider, Button, Badge, Dialog, DropdownMenu, Table, Input, Select, Sonner, and Tooltip.",
+    "7. Add all required data-testid attributes to all interactive inputs, buttons, badges, tables, and dialog triggers for test suite automation."
+  ]
+}
