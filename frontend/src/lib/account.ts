@@ -9,6 +9,8 @@ export function useAccount() {
     queryKey: ACCOUNT_KEY,
     queryFn: () => apiGet<AccountStatus>("/license/me"),
     staleTime: 15_000,
+    // Re-checked after each export instead; a focus refetch must not close a just-paid result dialog.
+    refetchOnWindowFocus: false,
     retry: 1,
   });
 }

@@ -204,9 +204,15 @@ async def create_export(
                 await log_event("export_failed", uid, None, "Encoding failed (no credit used)")
                 raise HTTPException(status_code=500, detail="Video encoding failed. No credit was used.")
 
+            content = out.read_bytes()
             # The file exists: now spend exactly one credit, atomically and never below zero.
-            if unlimited and await has_unlimited(account):
-                await db.user_pop_up_credits.update_one({"user_id": uid}, {"$inc": {"exports_used": 1}})
+            # Re-read the account so a revocation / removed unlimited grant during the render is honoured.
+            fresh = await db.user_pop_up_credits.find_one({"user_id": uid}, {"_id": 0})
+            if not fresh or fresh.get("access_revoked"):
+                raise HTTPException(status_code=403, detail="License access for this device has been revoked.")
+            if await has_unlimited(fresh):
+                await db.user_pop_up_credits.update_one({"user_id": uid, "access_revoked": {"$ne": True}},
+                                                        {"$inc": {"exports_used": 1}})
                 remaining = "unlimited"
             else:
                 updated = await db.user_pop_up_credits.find_one_and_update(
@@ -216,8 +222,10 @@ async def create_export(
                 if not updated:
                     raise HTTPException(status_code=402, detail="No pop-up credits left. Activate another license key.")
                 remaining = str(updated["credits"])
-            await log_event("export", uid, None, "MP4 exported")
-            content = out.read_bytes()
+            try:
+                await log_event("export", uid, None, "MP4 exported")
+            except Exception:
+                pass  # never withhold a paid video because of an audit-log write
         finally:
             shutil.rmtree(workdir, ignore_errors=True)
 
