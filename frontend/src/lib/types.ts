@@ -35,6 +35,7 @@ export interface ActivateResponse {
   result: "activated" | "device_added";
   message: string;
   account: AccountStatus;
+  device_token?: string | null;
 }
 
 export interface GeneratedKey {

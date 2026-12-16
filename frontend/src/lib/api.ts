@@ -1,5 +1,17 @@
 // Use the relative API path by default; separate frontend hosts can set VITE_API_BASE_URL.
 export const API_BASE = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/+$/, "");
+const DEVICE_TOKEN_KEY = "tp_device_token";
+
+// Mobile browsers may block cookies between the separately hosted frontend and API.
+export function setDeviceSessionToken(token: string): void {
+  if (typeof window !== "undefined") window.localStorage.setItem(DEVICE_TOKEN_KEY, token);
+}
+
+function deviceSessionHeaders(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  const token = window.localStorage.getItem(DEVICE_TOKEN_KEY);
+  return token ? { "X-Device-Token": token } : {};
+}
 
 // Fields are declared, not constructor parameter properties: tsconfig sets
 // erasableSyntaxOnly, which rejects `constructor(readonly status: number)`.
@@ -27,6 +39,7 @@ export function setAuthTokenGetter(getter: TokenGetter | null): void {
 
 async function request<T>(method: string, path: string, body?: JsonBody): Promise<T> {
   const headers: Record<string, string> = {};
+  Object.assign(headers, deviceSessionHeaders());
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const token = await getAuthToken?.();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -50,6 +63,7 @@ async function request<T>(method: string, path: string, body?: JsonBody): Promis
 /** Multipart upload that returns the raw Response (binary downloads such as the MP4 export). */
 export async function apiUpload(path: string, form: FormData): Promise<Response> {
   const headers: Record<string, string> = {};
+  Object.assign(headers, deviceSessionHeaders());
   const token = await getAuthToken?.();
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(`${API_BASE}${path}`, {

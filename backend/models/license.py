@@ -37,6 +37,7 @@ class ActivateResponse(BaseModel):
     result: Literal["activated", "device_added"]
     message: str
     account: AccountStatus
+    device_token: Optional[str] = None
 
 
 # ---- admin side ----

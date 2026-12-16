@@ -58,13 +58,26 @@ def _set_device_cookie(response: Response, token: str) -> None:
                         samesite="none", path="/")
 
 
-async def _new_session(user_id: str, license_id: str, request: Request, response: Response) -> None:
+async def _new_session(user_id: str, license_id: str, request: Request, response: Response) -> str:
     token = new_device_token()
     await db.device_sessions.insert_one({
         "id": str(uuid.uuid4()), "token_hash": hash_token(token), "user_id": user_id, "license_id": license_id,
         "user_agent": request.headers.get("user-agent", "")[:300], "created_at": now(), "last_seen": now(),
     })
     _set_device_cookie(response, token)
+    return token
+
+
+async def _refresh_session_token(sess: dict, response: Response) -> str:
+    token = new_device_token()
+    updated = await db.device_sessions.update_one(
+        {"id": sess["id"], "revoked": {"$ne": True}},
+        {"$set": {"token_hash": hash_token(token), "last_seen": now()}},
+    )
+    if not updated.matched_count:
+        raise HTTPException(status_code=401, detail="Device session is no longer active.")
+    _set_device_cookie(response, token)
+    return token
 
 
 @router.get("/license/me", response_model=AccountStatus)
@@ -121,14 +134,17 @@ async def activate(body: ActivateRequest, request: Request, response: Response):
             "id": str(uuid.uuid4()), "user_id": user_id, "license_id": claimed["id"],
             "license_type": claimed["license_type"], "credits": claimed.get("credits"), "redeemed_at": t,
         })
-        if not sess:
+        device_token = (
             await _new_session(user_id, claimed["id"], request, response)
+            if not sess else await _refresh_session_token(sess, response)
+        )
         label = "Unlimited" if claimed["license_type"] == "unlimited" else f"{claimed['credits']} pop-up"
         await log_event("redeemed", user_id, claimed["id"], f"{label} license redeemed")
         account = await db.user_pop_up_credits.find_one({"user_id": user_id}, {"_id": 0})
         msg = ("Unlimited license activated." if claimed["license_type"] == "unlimited"
                else f"License activated. {claimed['credits']} pop-up credit{'s' if claimed['credits'] != 1 else ''} added.")
-        return ActivateResponse(result="activated", message=msg, account=await account_status(account))
+        return ActivateResponse(result="activated", message=msg, account=await account_status(account),
+                                device_token=device_token)
 
     # Already redeemed.
     owner = lic.get("redeemed_by")
@@ -141,12 +157,12 @@ async def activate(body: ActivateRequest, request: Request, response: Response):
             {"$inc": {"activated_devices": 1}}, return_document=ReturnDocument.AFTER, projection={"_id": 0},
         )
         if bumped:
-            await _new_session(owner, lic["id"], request, response)
+            device_token = await _new_session(owner, lic["id"], request, response)
             await log_event("device_added", owner, lic["id"],
                             f"Device {bumped['activated_devices']}/{bumped['device_limit']} activated")
             account = await db.user_pop_up_credits.find_one({"user_id": owner}, {"_id": 0})
             return ActivateResponse(result="device_added", message="License activated on this device.",
-                                    account=await account_status(account))
+                                    account=await account_status(account), device_token=device_token)
     await _record_failure(ip)
     raise _fail(409, "used")
 

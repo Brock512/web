@@ -13,6 +13,10 @@ from models.license import AccountStatus, AdminLicense, AdminUser, MyLicense
 DEVICE_COOKIE = "tp_device"
 
 
+def device_session_token(request: Request) -> Optional[str]:
+    return request.headers.get("x-device-token") or request.cookies.get(DEVICE_COOKIE)
+
+
 def aware(dt: Optional[datetime]) -> Optional[datetime]:
     if dt is None:
         return None
@@ -58,7 +62,7 @@ async def ensure_account(user_id: str) -> dict:
 
 
 async def device_session(request: Request) -> Optional[dict]:
-    token = request.cookies.get(DEVICE_COOKIE)
+    token = device_session_token(request)
     if not token:
         return None
     sess = await db.device_sessions.find_one({"token_hash": hash_token(token), "revoked": {"$ne": True}}, {"_id": 0})

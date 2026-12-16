@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { apiPost, errorCode, errorMessage } from "@/lib/api";
+import { apiPost, errorCode, errorMessage, setDeviceSessionToken } from "@/lib/api";
 import { ACCOUNT_KEY } from "@/lib/account";
 import type { ActivateResponse } from "@/lib/types";
 
@@ -36,6 +36,7 @@ export default function LicenseKeyForm({ compact = false, onActivated }: { compa
     onSuccess: (res) => {
       setError(null);
       setKey("");
+      if (res.device_token) setDeviceSessionToken(res.device_token);
       qc.setQueryData(ACCOUNT_KEY, res.account);
       void qc.invalidateQueries({ queryKey: ACCOUNT_KEY });
       toast.success("License activated", { description: res.message });
