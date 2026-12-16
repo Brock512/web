@@ -2,6 +2,7 @@
 
 import asyncio
 import io
+import logging
 import shutil
 import tempfile
 import uuid
@@ -22,6 +23,7 @@ from lib.popup_render import Settings, encode_mp4, load_pfp
 from models.license import AccountStatus, ActivateRequest, ActivateResponse, ExportSettings
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 MAX_FAILED_ATTEMPTS = 10
 ATTEMPT_WINDOW = timedelta(minutes=15)
@@ -215,6 +217,7 @@ async def create_export(
             try:
                 await asyncio.to_thread(encode_mp4, Settings(**cfg.model_dump()), load_pfp(pfp_png), out)
             except Exception:
+                logger.exception("MP4 encoding failed for user %s", uid)
                 out.unlink(missing_ok=True)
             if not out.exists() or out.stat().st_size == 0:
                 await log_event("export_failed", uid, None, "Encoding failed (no credit used)")

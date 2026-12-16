@@ -3,7 +3,7 @@ import { Download, Film, Loader2, Lock } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { errorMessage } from "@/lib/api";
+import { ApiError, errorMessage } from "@/lib/api";
 import { creditsLabel } from "@/lib/account";
 import type { AccountStatus } from "@/lib/types";
 import { downloadBlob, exportVideo, type PopupSettings } from "@/lib/popup/settings";
@@ -16,7 +16,7 @@ interface Props {
   settings: PopupSettings;
   pfpUrl: string | null;
   onBusyChange: (busy: boolean) => void;
-  onClose: () => void;
+  onClose: (refreshAccount: boolean) => void;
 }
 
 const FILE_NAME = "tiktok-follow-popup.mp4";
@@ -27,6 +27,7 @@ export default function ExportDialog({ open, account: a, settings, pfpUrl, onBus
   const [progress, setProgress] = useState(0);
   const [video, setVideo] = useState<{ blob: Blob; url: string; remaining: string | null } | null>(null);
   const [error, setError] = useState("");
+  const [failure, setFailure] = useState<unknown>(null);
   const timer = useRef<number | null>(null);
   const noCredits = !!a && !a.unlimited && a.credits < 1;
 
@@ -42,6 +43,7 @@ export default function ExportDialog({ open, account: a, settings, pfpUrl, onBus
     setProgress(0);
     setVideo(null);
     setError("");
+    setFailure(null);
   };
 
   const run = async () => {
@@ -61,7 +63,8 @@ export default function ExportDialog({ open, account: a, settings, pfpUrl, onBus
       setStage("done");
       downloadBlob(blob, FILE_NAME);
     } catch (err) {
-      setError(errorMessage(err, "The video could not be created. No credit was used."));
+      setFailure(err);
+      setError(errorMessage(err, "The connection failed before we could confirm the export. Check your credit balance before trying again."));
       setStage("error");
     } finally {
       if (timer.current) window.clearInterval(timer.current);
@@ -72,8 +75,11 @@ export default function ExportDialog({ open, account: a, settings, pfpUrl, onBus
 
   const close = () => {
     if (stage === "rendering") return;
+    const refreshAccount =
+      stage === "done" ||
+      (failure instanceof ApiError && [401, 402, 403].includes(failure.status));
     reset();
-    onClose();
+    onClose(refreshAccount);
   };
 
   const remainingText = !video

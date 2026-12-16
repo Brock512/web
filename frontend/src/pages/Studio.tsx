@@ -158,10 +158,12 @@ export default function Studio() {
         settings={settings}
         pfpUrl={pfpUrl}
         onBusyChange={setBusy}
-        onClose={() => {
+        onClose={(refreshAccount) => {
           setExportOpen(false);
-          // Re-check the license: a used-up key sends the device back to activation.
-          void qc.invalidateQueries({ queryKey: ACCOUNT_KEY });
+          if (refreshAccount) {
+            // Re-check only after success or an auth/credit response that changes access.
+            void qc.invalidateQueries({ queryKey: ACCOUNT_KEY });
+          }
         }}
       />
     </div>
