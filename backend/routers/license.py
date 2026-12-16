@@ -55,7 +55,7 @@ async def _record_failure(ip: str) -> None:
 
 def _set_device_cookie(response: Response, token: str) -> None:
     response.set_cookie(DEVICE_COOKIE, token, max_age=400 * 24 * 3600, httponly=True, secure=True,
-                        samesite="lax", path="/")
+                        samesite="none", path="/")
 
 
 async def _new_session(user_id: str, license_id: str, request: Request, response: Response) -> None:
