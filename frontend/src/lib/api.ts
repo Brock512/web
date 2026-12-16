@@ -17,8 +17,8 @@ export class ApiError extends Error {
 
 type JsonBody = unknown;
 
-// Cookie-session auth needs nothing here: the cookie rides same-origin fetches. Token sign-in
-// (Clerk) registers getToken via configureAuthSession (lib/session) or setAuthTokenGetter.
+// Include cookies for device-license sessions when the API is hosted on another origin. Token
+// sign-in (Clerk) registers getToken via configureAuthSession (lib/session) or setAuthTokenGetter.
 export type TokenGetter = () => Promise<string | null | undefined>;
 let getAuthToken: TokenGetter | null = null;
 export function setAuthTokenGetter(getter: TokenGetter | null): void {
@@ -32,6 +32,7 @@ async function request<T>(method: string, path: string, body?: JsonBody): Promis
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(`${API_BASE}${path}`, {
     method,
+    credentials: "include",
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -51,7 +52,12 @@ export async function apiUpload(path: string, form: FormData): Promise<Response>
   const headers: Record<string, string> = {};
   const token = await getAuthToken?.();
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${API_BASE}${path}`, { method: "POST", headers, body: form });
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    credentials: "include",
+    headers,
+    body: form,
+  });
   if (!res.ok) {
     const errBody = await res.json().catch(() => null);
     throw new ApiError(res.status, errBody);
