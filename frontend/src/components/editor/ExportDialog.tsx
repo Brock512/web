@@ -9,6 +9,7 @@ import type { AccountStatus } from "@/lib/types";
 import { downloadBlob, exportVideo, type PopupSettings } from "@/lib/popup/settings";
 
 type Stage = "confirm" | "rendering" | "done" | "error";
+type RenderPhase = "warming" | "rendering";
 
 interface Props {
   open: boolean;
@@ -25,6 +26,7 @@ const FILE_NAME = "tiktok-follow-popup.mp4";
 export default function ExportDialog({ open, account: a, settings, pfpUrl, onBusyChange, onClose }: Props) {
   const [stage, setStage] = useState<Stage>("confirm");
   const [progress, setProgress] = useState(0);
+  const [renderPhase, setRenderPhase] = useState<RenderPhase>("warming");
   const [video, setVideo] = useState<{ blob: Blob; url: string; remaining: string | null } | null>(null);
   const [error, setError] = useState("");
   const [failure, setFailure] = useState<unknown>(null);
@@ -41,6 +43,7 @@ export default function ExportDialog({ open, account: a, settings, pfpUrl, onBus
   const reset = () => {
     setStage("confirm");
     setProgress(0);
+    setRenderPhase("warming");
     setVideo(null);
     setError("");
     setFailure(null);
@@ -50,6 +53,7 @@ export default function ExportDialog({ open, account: a, settings, pfpUrl, onBus
     setStage("rendering");
     onBusyChange(true);
     setProgress(0.04);
+    setRenderPhase("warming");
     const started = performance.now();
     // Server renders in ~5-10s; ease towards 95% until it answers.
     timer.current = window.setInterval(() => {
@@ -57,7 +61,7 @@ export default function ExportDialog({ open, account: a, settings, pfpUrl, onBus
       setProgress(Math.min(0.95, 1 - Math.exp(-t / 4)));
     }, 120);
     try {
-      const { blob, remaining } = await exportVideo(settings, pfpUrl);
+      const { blob, remaining } = await exportVideo(settings, pfpUrl, () => setRenderPhase("rendering"));
       setProgress(1);
       setVideo({ blob, url: URL.createObjectURL(blob), remaining });
       setStage("done");
@@ -127,13 +131,19 @@ export default function ExportDialog({ open, account: a, settings, pfpUrl, onBus
           <div className="space-y-4 py-4" data-testid="export-progress">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2"><Loader2 className="size-5 animate-spin text-[#00F2EA]" /> Creating your pop-up</DialogTitle>
-              <DialogDescription>Rendering on the server. Keep this page open; the progress indicator pauses near the end while the MP4 is prepared.</DialogDescription>
+              <DialogDescription>
+                {renderPhase === "warming"
+                  ? "Waking the free server. This can take up to a minute; keep this page open."
+                  : "Rendering on the server. Keep this page open while the MP4 is prepared."}
+              </DialogDescription>
             </DialogHeader>
             <div className="h-2 w-full overflow-hidden rounded-full bg-[#1A1A22]">
               <div className="h-full bg-gradient-to-r from-[#00F2EA] to-[#FF004F] transition-[width] duration-150" style={{ width: `${Math.round(progress * 100)}%` }} />
             </div>
             <p role="status" className="font-mono text-xs text-zinc-400" data-testid="export-progress-label">
-              {progress >= 0.95 ? "Finishing MP4 and preparing download…" : `${Math.round(progress * 100)}%`}
+              {progress >= 0.95
+                ? renderPhase === "warming" ? "Waiting for the server…" : "Finishing MP4 and preparing download…"
+                : `${Math.round(progress * 100)}%`}
             </p>
           </div>
         )}

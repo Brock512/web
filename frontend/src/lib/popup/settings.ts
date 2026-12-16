@@ -1,4 +1,5 @@
-import { apiUpload } from "@/lib/api";
+import { apiGet, ApiError, apiUpload } from "@/lib/api";
+import type { AccountStatus } from "@/lib/types";
 
 export type Anchor = "left" | "center";
 
@@ -63,8 +64,42 @@ export function downloadBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+async function wakeExportServer(onReady: () => void): Promise<void> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 9; attempt += 1) {
+    try {
+      const account = await apiGet<AccountStatus>("/license/me");
+      if (!account.active) {
+        const message = account.access_revoked
+          ? "License access for this device has been revoked."
+          : account.exhausted
+            ? "No pop-up credits remain. Activate another key before exporting."
+            : "Activate a license key before exporting.";
+        throw new ApiError(account.access_revoked ? 403 : 402, { detail: message });
+      }
+      onReady();
+      return;
+    } catch (err) {
+      if (err instanceof ApiError && ![502, 503, 504].includes(err.status)) throw err;
+      if (!(err instanceof ApiError) && !(err instanceof TypeError)) throw err;
+      lastError = err;
+      if (attempt < 8) await wait(Math.min(10_000, 1_000 * 2 ** attempt));
+    }
+  }
+  throw lastError ?? new Error("The video server did not become available.");
+}
+
 /** The server checks the license, renders the MP4 and spends one credit once the file exists. */
-export async function exportVideo(s: PopupSettings, pfpUrl: string | null): Promise<{ blob: Blob; remaining: string | null }> {
+export async function exportVideo(
+  s: PopupSettings,
+  pfpUrl: string | null,
+  onServerReady: () => void = () => {},
+): Promise<{ blob: Blob; remaining: string | null }> {
+  await wakeExportServer(onServerReady);
   const form = new FormData();
   form.append("settings", JSON.stringify(s));
   if (pfpUrl) form.append("pfp", dataUrlToBlob(pfpUrl), "pfp.png");
