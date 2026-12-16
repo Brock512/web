@@ -34,7 +34,7 @@ function AdminLogin() {
         <BrandMark />
         <div className="text-center">
           <h1 className="font-heading text-3xl font-bold tracking-tight">Admin sign-in</h1>
-          <p className="mt-1 text-sm text-zinc-400">Only approved administrator emails can open the license dashboard.</p>
+          <p className="mt-1 text-sm text-zinc-400">Sign in with the approved email and password. Only approved administrator emails can access this dashboard.</p>
         </div>
         {mode === "in" ? <SignIn routing="hash" /> : <SignUp routing="hash" />}
         <button type="button" data-testid="admin-login-mode-toggle" className="text-sm text-[#00F2EA] hover:underline" onClick={() => setMode(mode === "in" ? "up" : "in")}>
@@ -99,7 +99,7 @@ function Dashboard() {
           <Stat icon={<Film className="size-3.5" />} label="Exports" value={stats.data?.exports} testid="admin-stat-exports" />
         </div>
         <Tabs defaultValue="generate">
-          <TabsList>
+          <TabsList className="grid w-full grid-cols-3 sm:w-fit">
             <TabsTrigger value="generate" data-testid="admin-tab-generate">Generate keys</TabsTrigger>
             <TabsTrigger value="keys" data-testid="admin-tab-keys">Licenses</TabsTrigger>
             <TabsTrigger value="users" data-testid="admin-tab-users">Users</TabsTrigger>

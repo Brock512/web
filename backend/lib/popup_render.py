@@ -17,7 +17,7 @@ import skia
 CANVAS_W, CANVAS_H, FPS, FRAME_COUNT = 1400, 1200, 30, 151
 FONT_DIR = Path(__file__).resolve().parent.parent / "assets" / "fonts"
 PAD = 28
-SAMPLES = 8
+SAMPLES = 4
 
 REF = dict(pillLeft=396, centerY=1023.5, centerX=700, radius=29, pfpCx=86, textLeft=153, textGap=37, sepW=4, sepH=36,
            sepGap=18, btnW=204, btnH=63, btnRadius=5, rightPad=29, logoH=133, logoFinalX=-27, logoDy=1.5,

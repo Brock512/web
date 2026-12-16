@@ -65,11 +65,11 @@ export function UserDetailSheet({ userId, onClose }: { userId: string | null; on
 
             <div className="space-y-3 rounded-lg border border-[#272732] p-4">
               <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Adjust pop-up credits</p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <input type="number" min={1} max={100000} value={amount} data-testid="admin-credit-amount-input"
-                  onChange={(e) => setAmount(Math.max(1, parseInt(e.target.value || "1", 10)))} className={`${input} w-24`} />
-                <Button variant="secondary" data-testid="admin-grant-credit-action-btn" onClick={credits(amount)}><Plus className="size-4" /> Add</Button>
-                <Button variant="outline" data-testid="admin-remove-credit-action-btn"
+                  onChange={(e) => setAmount(Math.max(1, parseInt(e.target.value || "1", 10)))} className={`${input} min-w-20 flex-1`} />
+                <Button className="min-h-10 flex-1" variant="secondary" data-testid="admin-grant-credit-action-btn" onClick={credits(amount)}><Plus className="size-4" /> Add</Button>
+                <Button className="min-h-10 flex-1" variant="outline" data-testid="admin-remove-credit-action-btn"
                   onClick={() => setPending({ title: `Remove ${amount} credit(s)?`, description: "Credits can't go below zero.", label: "Remove credits", destructive: true, run: credits(-amount) })}>
                   <Minus className="size-4" /> Remove
                 </Button>
@@ -150,7 +150,33 @@ export default function UsersPanel({ onOpenUser }: { onOpenUser: (id: string) =>
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500" />
         <input data-testid="admin-users-search-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="User ID or a full license key" className={`${input} w-full pl-9`} />
       </div>
-      <div className="rounded-xl border border-[#272732] bg-[#0E0E14]">
+      <div className="space-y-3 md:hidden">
+        {list.isPending && <div className="rounded-xl border border-[#272732] bg-[#0E0E14] py-8 text-center"><Loader2 className="mx-auto size-5 animate-spin text-zinc-500" /></div>}
+        {list.data?.length === 0 && <div className="rounded-xl border border-[#272732] bg-[#0E0E14] p-4 text-center text-sm text-zinc-500">No users yet.</div>}
+        {list.data?.map((u) => (
+          <button
+            type="button"
+            key={u.user_id}
+            data-testid="admin-user-mobile-card"
+            aria-label={`View user ${u.user_id}`}
+            onClick={() => onOpenUser(u.user_id)}
+            className="w-full space-y-3 rounded-xl border border-[#272732] bg-[#0E0E14] p-4 text-left transition-colors hover:bg-[#171722]"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <span className="min-w-0 break-all font-mono text-xs text-[#00F2EA]">{u.user_id}</span>
+              {u.access_revoked ? <Badge variant="destructive">Revoked</Badge> : <Badge className="bg-[#10B981]/15 text-[#34D399]">Active</Badge>}
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div><p className="text-zinc-500">Balance</p><p className="mt-0.5 font-semibold text-zinc-200">{u.unlimited ? "Unlimited" : `${u.credits} credits`}</p></div>
+              <div><p className="text-zinc-500">Devices</p><p className="mt-0.5 text-zinc-200">{u.device_count}</p></div>
+              <div><p className="text-zinc-500">Keys · exports</p><p className="mt-0.5 text-zinc-200">{u.license_count} · {u.exports_used}</p></div>
+              <div><p className="text-zinc-500">Last seen</p><p className="mt-0.5 text-zinc-200">{fmtDate(u.last_seen)}</p></div>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      <div className="hidden rounded-xl border border-[#272732] bg-[#0E0E14] md:block">
         <Table data-testid="admin-users-data-table">
           <TableHeader>
             <TableRow>

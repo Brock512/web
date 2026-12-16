@@ -72,6 +72,7 @@ export default function GeneratePanel() {
               onChange={(e) => setDeviceLimit(Math.max(1, Math.min(10, parseInt(e.target.value || "1", 10))))} className={input} />
           </div>
         </div>
+        <p className="text-xs leading-relaxed text-zinc-500">Choose how many phones or computers can activate each new key (1–10). You can change the limit for existing keys under Licenses.</p>
         <div className="space-y-2">
           <label className="text-xs font-semibold uppercase tracking-wider text-zinc-400" htmlFor="gen-expires">Expires (optional)</label>
           <input id="gen-expires" data-testid="admin-expiry-input" type="date" value={expires} onChange={(e) => setExpires(e.target.value)} className={input} />

@@ -121,12 +121,14 @@ export default function ExportDialog({ open, account: a, settings, pfpUrl, onBus
           <div className="space-y-4 py-4" data-testid="export-progress">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2"><Loader2 className="size-5 animate-spin text-[#00F2EA]" /> Creating your pop-up</DialogTitle>
-              <DialogDescription>Editing is locked while your video is made.</DialogDescription>
+              <DialogDescription>Rendering on the server. Keep this page open; the progress indicator pauses near the end while the MP4 is prepared.</DialogDescription>
             </DialogHeader>
             <div className="h-2 w-full overflow-hidden rounded-full bg-[#1A1A22]">
               <div className="h-full bg-gradient-to-r from-[#00F2EA] to-[#FF004F] transition-[width] duration-150" style={{ width: `${Math.round(progress * 100)}%` }} />
             </div>
-            <p className="font-mono text-xs text-zinc-400" data-testid="export-progress-label">{Math.round(progress * 100)}%</p>
+            <p role="status" className="font-mono text-xs text-zinc-400" data-testid="export-progress-label">
+              {progress >= 0.95 ? "Finishing MP4 and preparing download…" : `${Math.round(progress * 100)}%`}
+            </p>
           </div>
         )}
 

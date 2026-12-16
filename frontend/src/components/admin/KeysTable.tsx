@@ -114,11 +114,11 @@ export default function KeysTable({ onOpenUser }: { onOpenUser: (id: string) => 
           <input data-testid="admin-keys-search-input" value={q} onChange={(e) => setQ(e.target.value)}
             placeholder="Full key, last 4 characters, license or user ID" className={`${input} w-full pl-9`} />
         </div>
-        <select data-testid="admin-keys-type-filter" value={type} onChange={(e) => setType(e.target.value)} className={input}>
+        <select data-testid="admin-keys-type-filter" value={type} onChange={(e) => setType(e.target.value)} className={`${input} w-full sm:w-auto`}>
           <option value="">All types</option>
           {LICENSE_TYPES.map((t) => <option key={t} value={t}>{licenseLabel(t)}</option>)}
         </select>
-        <select data-testid="admin-keys-status-filter" value={status} onChange={(e) => setStatus(e.target.value)} className={input}>
+        <select data-testid="admin-keys-status-filter" value={status} onChange={(e) => setStatus(e.target.value)} className={`${input} w-full sm:w-auto`}>
           <option value="">All statuses</option>
           <option value="unused">Unused</option>
           <option value="redeemed">Redeemed</option>
@@ -127,7 +127,40 @@ export default function KeysTable({ onOpenUser }: { onOpenUser: (id: string) => 
         </select>
       </div>
 
-      <div className="rounded-xl border border-[#272732] bg-[#0E0E14]">
+      <div className="space-y-3 md:hidden">
+        {list.isPending && <div className="rounded-xl border border-[#272732] bg-[#0E0E14] py-8 text-center text-zinc-500"><Loader2 className="mx-auto size-5 animate-spin" /></div>}
+        {list.isError && <div className="rounded-xl border border-[#272732] bg-[#0E0E14] p-4 text-sm text-[#FF8090]">{errorMessage(list.error)}</div>}
+        {list.data?.length === 0 && <div className="rounded-xl border border-[#272732] bg-[#0E0E14] p-4 text-center text-sm text-zinc-500">No keys match.</div>}
+        {list.data?.map((l) => (
+          <article key={l.id} data-testid="admin-key-mobile-card" className="space-y-3 rounded-xl border border-[#272732] bg-[#0E0E14] p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-mono text-sm text-[#00F2EA]">{l.key_hint}</p>
+                <p className="mt-1 text-xs text-zinc-400">{licenseLabel(l.license_type)} · {l.activated_devices}/{l.device_limit} devices</p>
+              </div>
+              <StatusBadge l={l} />
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div><p className="text-zinc-500">Created</p><p className="mt-0.5 text-zinc-300">{fmtDate(l.created_at)}</p></div>
+              <div><p className="text-zinc-500">Expires</p><p className="mt-0.5 text-zinc-300">{fmtDate(l.expires_at)}</p></div>
+            </div>
+            {l.redeemed_by && (
+              <button type="button" data-testid="admin-key-mobile-view-user-btn" onClick={() => onOpenUser(l.redeemed_by!)} className="w-full rounded-lg bg-[#121217] p-3 text-left text-xs text-[#00F2EA]">
+                User {l.redeemed_by.slice(0, 13)}… · {fmtDate(l.redeemed_at)}
+                <span className="mt-1 block text-zinc-400">{l.user_unlimited ? "Unlimited" : `${l.user_credits ?? 0} credits left`}</span>
+              </button>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <Button className="h-10" variant="secondary" data-testid="admin-key-mobile-edit-btn" onClick={() => setEditing(l)}>Edit</Button>
+              <Button className="h-10 text-[#FF8090]" variant="ghost" data-testid="admin-key-mobile-revoke-btn" disabled={l.status === "revoked"} onClick={() => setRevoking(l)}>
+                <Ban className="size-4" /> Revoke
+              </Button>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <div className="hidden rounded-xl border border-[#272732] bg-[#0E0E14] md:block">
         <Table data-testid="admin-keys-data-table">
           <TableHeader>
             <TableRow>
