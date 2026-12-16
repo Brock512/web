@@ -44,6 +44,12 @@ def _is_production() -> bool:
     return _publishable_key().startswith("pk_live_")
 
 
+def _proxy_url() -> str:
+    if not _is_production():
+        return ""
+    return os.environ.get("CLERK_PROXY_URL", PROXY_PATH).rstrip("/")
+
+
 def _client_ip(request: Request) -> str:
     forwarded = request.headers.get("x-forwarded-for", "")
     if forwarded:
@@ -58,7 +64,7 @@ def clerk_config():
     return {
         "enabled": bool(key and _secret_key()),
         "publishable_key": key,
-        "proxy_url": PROXY_PATH if _is_production() else "",
+        "proxy_url": _proxy_url(),
     }
 
 
