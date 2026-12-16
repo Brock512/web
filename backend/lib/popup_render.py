@@ -456,7 +456,7 @@ def encode_mp4(s: Settings, pfp: Optional[skia.Image], out_path: Path, timeout: 
             "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
             "-filter_complex", f"[0:v]pad={CANVAS_W}:{CANVAS_H}:{x0}:{y0}:color=0x00FF00,"
                                "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v]",
-            "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "14",
+            "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
             "-profile:v", "high", "-x264-params", "colorprim=bt709:transfer=bt709:colormatrix=bt709",
             "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(out_path)]
     proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
