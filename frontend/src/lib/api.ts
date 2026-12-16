@@ -1,6 +1,5 @@
-// Typed fetch layer over the FastAPI backend. Base is the relative "/api" prefix so the
-// same code works in dev (Vite proxies /api → :8001) and behind a single origin in prod.
-const BASE = "/api";
+// Use the relative API path by default; separate frontend hosts can set VITE_API_BASE_URL.
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/+$/, "");
 
 // Fields are declared, not constructor parameter properties: tsconfig sets
 // erasableSyntaxOnly, which rejects `constructor(readonly status: number)`.
@@ -31,7 +30,7 @@ async function request<T>(method: string, path: string, body?: JsonBody): Promis
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const token = await getAuthToken?.();
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetch(`${API_BASE}${path}`, {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -52,7 +51,7 @@ export async function apiUpload(path: string, form: FormData): Promise<Response>
   const headers: Record<string, string> = {};
   const token = await getAuthToken?.();
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${BASE}${path}`, { method: "POST", headers, body: form });
+  const res = await fetch(`${API_BASE}${path}`, { method: "POST", headers, body: form });
   if (!res.ok) {
     const errBody = await res.json().catch(() => null);
     throw new ApiError(res.status, errBody);
